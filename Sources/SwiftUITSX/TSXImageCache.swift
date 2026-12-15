@@ -140,7 +140,7 @@ public struct TSXIconView: View {
             let key = TSXImageCache.cacheKey(for: path, maxPixel: maxPixel)
             let activeThumb = TSXImageCache.shared.cachedThumbnail(for: path, maxPixel: maxPixel)
                 ?? (loadedKey == key ? loadedThumb : nil)
-            Group {
+            ZStack {
                 if let img = activeThumb {
                     Image(nsImage: img).resizable().scaledToFill().frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: 4))
                 } else {
@@ -186,7 +186,7 @@ public struct TSXAsyncImageView: View {
         let activeImage = TSXImageCache.shared.cachedThumbnail(for: path, maxPixel: maxPixel)
             ?? (loadedKey == key ? loadedImage : nil)
 
-        Group {
+        ZStack {
             if let activeImage {
                 Image(nsImage: activeImage)
                     .resizable()
