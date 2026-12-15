@@ -1,0 +1,11 @@
+{
+  "name": "swiftui-tsx",
+  "private": true,
+  "scripts": {
+    "build": "swift build",
+    "test": "swift test",
+    "demo": "cd Examples/DemoApp && swift run",
+    "demo:build": "cd Examples/DemoApp && swift build",
+    "transpiler:bundle": "./scripts/build-transpiler-bundle.sh"
+  }
+}
