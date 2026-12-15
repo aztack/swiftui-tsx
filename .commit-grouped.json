@@ -1,0 +1,27 @@
+{
+  "lang": "en",
+  "scopes": [
+    { "name": "agents", "patterns": [".agents/", ".codex/"] },
+    { "name": "core", "patterns": ["Sources/SwiftUITSXCore/"] },
+    { "name": "runtime", "patterns": ["Sources/SwiftUITSXRuntime/"] },
+    { "name": "ui", "patterns": ["Sources/SwiftUITSX/"] },
+    { "name": "palette", "patterns": ["Sources/SwiftUITSXPalette/"] },
+    { "name": "tests", "patterns": ["Tests/"] },
+    { "name": "examples", "patterns": ["Examples/"] },
+    { "name": "scripts", "patterns": ["scripts/", ".github/"] },
+    { "name": "docs", "patterns": ["docs/", "llms.txt"] }
+  ],
+  "order": [
+    "global",
+    "agents",
+    "core",
+    "runtime",
+    "ui",
+    "palette",
+    "tests",
+    "examples",
+    "scripts",
+    "docs",
+    "lock"
+  ]
+}
