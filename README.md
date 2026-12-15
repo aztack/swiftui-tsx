@@ -133,16 +133,28 @@ session.stop()
 
 ---
 
+## Interactive Demo
+
+Run the standalone macOS demo app (Canvas Dashboard, live TSX Playground with custom `MetricGauge` component, `.d.ts` inspector, and floating Command Palette):
+
+```bash
+cd Examples/DemoApp
+swift run
+```
+
+---
 ## Using AI to Integrate `swiftui-tsx`
 
 Give your AI coding agent (Codex, Claude Code, Cursor, etc.) the online integration prompt:
 - **Integration Guide & Prompt**: [`docs/ai-integration-prompt.md`](docs/ai-integration-prompt.md)
 - **LLM Entrypoint**: [`llms.txt`](llms.txt)
+- **AI Component Authoring Handbook (Screenshot/Wireframe → Component)**: [`docs/ai-component-authoring-guide.md`](docs/ai-component-authoring-guide.md)
 - **Component & Prop Reference**: [`docs/component-reference.md`](docs/component-reference.md)
 
 Raw GitHub URL for direct AI fetching:
 ```
 https://raw.githubusercontent.com/aztack/swiftui-tsx/main/docs/ai-integration-prompt.md
+https://raw.githubusercontent.com/aztack/swiftui-tsx/main/docs/ai-component-authoring-guide.md
 ```
 
 ---

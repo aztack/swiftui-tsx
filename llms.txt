@@ -4,6 +4,7 @@
 
 ## Key Docs for AI Agents
 - Integration Guide & Copy-Paste Prompt: https://raw.githubusercontent.com/aztack/swiftui-tsx/main/docs/ai-integration-prompt.md
+- AI Component Authoring Handbook (Screenshot/Wireframe -> SwiftUI Component): https://raw.githubusercontent.com/aztack/swiftui-tsx/main/docs/ai-component-authoring-guide.md
 - Component & Prop Reference: https://raw.githubusercontent.com/aztack/swiftui-tsx/main/docs/component-reference.md
 - Repository README: https://raw.githubusercontent.com/aztack/swiftui-tsx/main/README.md
 - Engineering Invariants (AGENTS.md): https://raw.githubusercontent.com/aztack/swiftui-tsx/main/AGENTS.md
