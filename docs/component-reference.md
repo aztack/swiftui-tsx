@@ -70,3 +70,27 @@ Command-palette / Raycast-style components rendered via `TSXPaletteRootView` or 
 - **`<ActionPanel>`** + `Section`, `Submenu`
   - `<Action title icon shortcut style onAction>`
   - Zero-JS standard actions: `Action.CopyToClipboard`, `Action.Paste`, `Action.OpenInBrowser`, `Action.ShowInFinder`, `Action.OpenInEditor`, `Action.Push`, `Action.SubmitForm`
+
+---
+
+## Common macOS & OpenBTT Component Kit (`TSXCommonComponentKit`)
+
+Automatically registered in `ComponentRendererRegistry.shared` and exported from `"swiftui-tsx"`.
+
+### Distilled from `open-btt`
+- **`<ShortcutBadge shortcut highlighted size>`** — Native macOS keycap chips (`size`: `"small" | "regular"`)
+- **`<ShortcutRecorder label value defaultValue placeholder clearable onChange onCapture>`** — AppKit `NSViewRepresentable` hotkey recorder with Esc cancel
+- **`<StatusBanner kind title message icon actionTitle onAction onDismiss>`** — Tinted callout banner (`kind`: `"info" | "success" | "warning" | "error"`)
+- **`<WaterfallBar title totalMs items>`** — Horizontal profiler/timeline waterfall (`items`: `[{ label, durationMs, offsetMs?, color?, detail? }]`)
+- **`<CodeBlock code language title copyable maxHeight>`** — Selectable monospaced code/diagnostics box with one-click Copy
+- **`<KeyValueList title striped items>`** — Zebra-striped inspector list (`items`: `[{ label, value, icon?, copyable?, color? }]`)
+
+### Common macOS Desktop Components
+- **`<Tabs value defaultValue style onChange>`** + **`<Tabs.Item id title icon badge>`** — Segmented or underline tab container
+- **`<SplitView direction minLeading idealLeading maxLeading>`** — Native `HSplitView` / `VSplitView`
+- **`<StatCard title value delta trend subtitle icon color>`** — Dashboard KPI tile (`trend`: `"up" | "down" | "neutral"`)
+- **`<SearchField value defaultValue placeholder onChange onSubmit>`** — Rounded search input with clear button
+- **`<SettingRow title subtitle icon accessory>`** — macOS System Settings row (supports `accessory` slot or children)
+- **`<DataTable columns rows selectedRowId emptyText maxHeight onRowClick>`** — Multi-column table with selection & click events
+- **`<Disclosure title subtitle defaultExpanded>`** — Collapsible native `DisclosureGroup`
+- **`<TagList tags selectable selected onChange>`** — Horizontal read-only or interactive filter chips

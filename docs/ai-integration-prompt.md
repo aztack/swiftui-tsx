@@ -24,7 +24,7 @@ Create a single app-owned runtime manager (e.g. `AppTSXRuntime.swift`):
    - `runtime.registerFunction("name", doc: TSXHostFunctionDoc(...)) { params in ... }` (synchronous)
    - `runtime.registerAsyncFunction("name", doc: TSXHostFunctionDoc(...)) { params in ... }` (async)
    Always provide `TSXHostFunctionDoc` so `.d.ts` generation stays authoritative.
-3. If the app has specialized native SwiftUI views (charts, canvases, editors, domain cards), register them in `ComponentRendererRegistry.shared.register("MyWidget") { node, controller in AnyView(...) }` and record their props with `runtime.registerComponentDoc(...)`.
+3. First leverage the built-in Canvas primitives and `TSXCommonComponentKit` (`ShortcutBadge`, `ShortcutRecorder`, `StatusBanner`, `WaterfallBar`, `CodeBlock`, `KeyValueList`, `Tabs`, `SplitView`, `StatCard`, `SearchField`, `SettingRow`, `DataTable`, `Disclosure`, `TagList`). If the app needs custom native SwiftUI views (or to convert a user screenshot/wireframe into a component), follow `docs/ai-component-authoring-guide.md` and register them in (charts, canvases, editors, domain cards), register them in `ComponentRendererRegistry.shared.register("MyWidget") { node, controller in AnyView(...) }` and record their props with `runtime.registerComponentDoc(...)`.
 4. Add a helper or CLI/menu action that writes `runtime.generateTypeDefinitions()` to `swiftui-tsx.d.ts` in the app's scripts directory so both developers and AI agents get full TypeScript autocomplete.
 
 ### 3. Choose the Right Presentation Surface

@@ -14,6 +14,7 @@ public final class ComponentRendererRegistry {
     public init(registerBuiltins: Bool = true) {
         if registerBuiltins {
             registerCanvasPrimitives()
+            TSXCommonComponentKit.registerComponents(in: self)
         }
     }
 

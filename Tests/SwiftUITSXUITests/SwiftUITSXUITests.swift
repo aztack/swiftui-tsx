@@ -25,6 +25,9 @@ struct SwiftUITSXUITests {
         #expect(registry.hasRenderer(for: "Card"))
         #expect(registry.hasRenderer(for: "Button"))
         #expect(registry.hasRenderer(for: "WebView"))
+        for name in ["ShortcutBadge", "ShortcutRecorder", "StatusBanner", "WaterfallBar", "CodeBlock", "KeyValueList", "Tabs", "SplitView", "StatCard", "SearchField", "SettingRow", "DataTable", "Disclosure", "TagList"] {
+            #expect(registry.hasRenderer(for: name))
+        }
         #expect(!registry.hasRenderer(for: "List"))
 
         TSXPaletteKit.registerComponents(in: registry)

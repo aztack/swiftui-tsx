@@ -913,7 +913,7 @@ public final class TSXSessionController: ObservableObject, Identifiable {
             // Sync Canvas interactive controls (TextField, TextArea, Toggle, Picker, Slider)
             for node in store.allNodes {
                 switch node.type {
-                case "TextField", "TextArea", "Toggle", "Picker", "Slider":
+                case "TextField", "TextArea", "Toggle", "Picker", "Slider", "SearchField", "Tabs", "ShortcutRecorder":
                     let key = "canvas-\(node.id)"
                     if let explicit = node.props["value"] {
                         formValues[key] = explicit

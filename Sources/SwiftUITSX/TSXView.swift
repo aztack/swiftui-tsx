@@ -2,6 +2,117 @@ import SwiftUI
 import SwiftUITSXCore
 import SwiftUITSXRuntime
 
+@MainActor
+private final class TSXViewSessionHolder: ObservableObject {
+    @Published var controller: TSXSessionController?
+    @Published var errorMessage: String?
+
+    private var runtimeSession: TSXRuntimeSession?
+    private var activeGeneration: UInt64 = 0
+
+    var hasActiveSession: Bool {
+        runtimeSession != nil
+    }
+
+    func mount(
+        code: String,
+        filename: String,
+        fileURL: URL?,
+        runtime: TSXRuntime,
+        props: [String: JSONValue],
+        configuration: TSXSessionConfiguration,
+        webViewBridge: TSXWebViewBridgeConfiguration?,
+        onNativeAction: @escaping @MainActor (TSXNativeAction) -> Void,
+        onClose: @escaping @MainActor (JSONValue?) -> Void,
+        onError: @escaping @MainActor (String) -> Void
+    ) {
+        teardown()
+        errorMessage = nil
+        activeGeneration &+= 1
+        let gen = activeGeneration
+
+        final class SessionBox: @unchecked Sendable {
+            var session: TSXRuntimeSession?
+            var controller: TSXSessionController?
+        }
+        let box = SessionBox()
+
+        let callbacks = TSXSessionCallbacks(
+            onOpen: { [weak self] sid, title, initialOps in
+                Task { @MainActor [weak self] in
+                    guard let self, self.activeGeneration == gen else { return }
+                    let ctrl = TSXSessionController(
+                        sessionId: sid,
+                        title: title,
+                        embeddedInHost: true,
+                        initialOps: initialOps,
+                        webViewBridge: webViewBridge,
+                        configuration: configuration,
+                        dispatchToJS: { event in
+                            box.session?.dispatchEvent(event)
+                        },
+                        performNativeAction: onNativeAction,
+                        onFinish: { result in
+                            box.session?.completeAndStop(result: result)
+                            onClose(result)
+                        }
+                    )
+                    box.controller = ctrl
+                    self.controller = ctrl
+                }
+            },
+            onCommitOps: { [weak self] _, ops in
+                Task { @MainActor [weak self] in
+                    guard let self, self.activeGeneration == gen else { return }
+                    box.controller?.applyOps(ops)
+                }
+            },
+            onToast: { [weak self] _, toast in
+                Task { @MainActor [weak self] in
+                    guard let self, self.activeGeneration == gen else { return }
+                    box.controller?.showToast(style: toast.style, title: toast.title, message: toast.message)
+                }
+            },
+            onClose: { [weak self] _, result in
+                Task { @MainActor [weak self] in
+                    guard let self, self.activeGeneration == gen else { return }
+                    onClose(result)
+                }
+            },
+            onError: { [weak self] msg in
+                Task { @MainActor [weak self] in
+                    guard let self, self.activeGeneration == gen else { return }
+                    self.errorMessage = msg
+                    onError(msg)
+                }
+            }
+        )
+
+        do {
+            let sess = try runtime.startSession(
+                source: code,
+                filename: filename,
+                fileURL: fileURL,
+                props: props,
+                callbacks: callbacks
+            )
+            box.session = sess
+            self.runtimeSession = sess
+        } catch {
+            let msg = error.localizedDescription
+            self.errorMessage = msg
+            onError(msg)
+        }
+    }
+
+    func teardown() {
+        activeGeneration &+= 1
+        runtimeSession?.stop()
+        runtimeSession = nil
+        controller = nil
+    }
+}
+
 /// Drop-in SwiftUI View that compiles and runs a TSX script in-process via TSXRuntime and renders it natively.
 public struct TSXView: View {
     private enum Source: Equatable {
@@ -19,9 +130,7 @@ public struct TSXView: View {
     private let onClose: @MainActor (JSONValue?) -> Void
     private let onError: @MainActor (String) -> Void
 
-    @State private var controller: TSXSessionController?
-    @State private var runtimeSession: TSXRuntimeSession?
-    @State private var errorMessage: String?
+    @StateObject private var holder = TSXViewSessionHolder()
 
     public init(
         source: String,
@@ -69,8 +178,10 @@ public struct TSXView: View {
     }
 
     public var body: some View {
-        Group {
-            if let errorMessage {
+        // Use a real ZStack container (never Group) so switching ProgressView -> TSXCanvasView
+        // never triggers onDisappear/onAppear remount loops.
+        ZStack {
+            if let errorMessage = holder.errorMessage {
                 VStack(spacing: 10) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 26))
@@ -86,22 +197,28 @@ public struct TSXView: View {
                 }
                 .padding(20)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let controller {
+            } else if let controller = holder.controller {
                 TSXCanvasView(controller: controller, registry: registry)
             } else {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .onAppear { mountSession() }
-        .onChange(of: source) { _, _ in mountSession() }
-        .onDisappear { teardownSession() }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear {
+            if !holder.hasActiveSession {
+                mountSession()
+            }
+        }
+        .onChange(of: source) { _, _ in
+            mountSession()
+        }
+        .onDisappear {
+            holder.teardown()
+        }
     }
 
     private func mountSession() {
-        teardownSession()
-        errorMessage = nil
-
         let rawCode: String
         let filename: String
         let fileURL: URL?
@@ -117,84 +234,24 @@ public struct TSXView: View {
                 fileURL = url
             } catch {
                 let msg = "Failed to read TSX file \(url.path): \(error.localizedDescription)"
-                errorMessage = msg
+                holder.teardown()
+                holder.errorMessage = msg
                 onError(msg)
                 return
             }
         }
 
-        final class SessionBox: @unchecked Sendable {
-            var session: TSXRuntimeSession?
-            var controller: TSXSessionController?
-        }
-        let box = SessionBox()
-
-        let callbacks = TSXSessionCallbacks(
-            onOpen: { sid, title, initialOps in
-                Task { @MainActor in
-                    let ctrl = TSXSessionController(
-                        sessionId: sid,
-                        title: title,
-                        embeddedInHost: true,
-                        initialOps: initialOps,
-                        webViewBridge: webViewBridge,
-                        configuration: configuration,
-                        dispatchToJS: { event in
-                            box.session?.dispatchEvent(event)
-                        },
-                        performNativeAction: onNativeAction,
-                        onFinish: { result in
-                            box.session?.completeAndStop(result: result)
-                            onClose(result)
-                        }
-                    )
-                    box.controller = ctrl
-                    self.controller = ctrl
-                }
-            },
-            onCommitOps: { _, ops in
-                Task { @MainActor in
-                    box.controller?.applyOps(ops)
-                }
-            },
-            onToast: { _, toast in
-                Task { @MainActor in
-                    box.controller?.showToast(style: toast.style, title: toast.title, message: toast.message)
-                }
-            },
-            onClose: { _, result in
-                Task { @MainActor in
-                    onClose(result)
-                }
-            },
-            onError: { msg in
-                Task { @MainActor in
-                    self.errorMessage = msg
-                    onError(msg)
-                }
-            }
+        holder.mount(
+            code: rawCode,
+            filename: filename,
+            fileURL: fileURL,
+            runtime: runtime,
+            props: props,
+            configuration: configuration,
+            webViewBridge: webViewBridge,
+            onNativeAction: onNativeAction,
+            onClose: onClose,
+            onError: onError
         )
-
-        do {
-            let sess = try runtime.startSession(
-                source: rawCode,
-                filename: filename,
-                fileURL: fileURL,
-                props: props,
-                callbacks: callbacks
-            )
-            box.session = sess
-            self.runtimeSession = sess
-        } catch {
-            let msg = error.localizedDescription
-            errorMessage = msg
-            onError(msg)
-        }
-    }
-
-    private func teardownSession() {
-        runtimeSession?.stop()
-        runtimeSession = nil
-        controller = nil
     }
 }

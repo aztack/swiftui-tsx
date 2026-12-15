@@ -6,10 +6,10 @@ Zero-dependency Swift 6 (`// swift-tools-version: 6.0`, macOS 14+) TSX → Nativ
 
 - `Sources/SwiftUITSXCore/` — Pure Foundation: `JSONValue`, Protocol v1 (`UINode`, `UIOp`, `UISessionEvent`, `ReactiveUISessionStore`, `UIIconDescriptor`, `UIAccessory`, `TSXWebViewBridgeRequest/Response`), `PinyinConverter` & `TextSearchMatcher`.
 - `Sources/SwiftUITSXRuntime/` — Foundation + JavaScriptCore: `TSXTranspiler` (+ `Resources/transpiler.js` bundled Sucrase), `TSXReconcilerJS` (JSX + Hooks + microtask-batched delta reconciler), `TSXRuntime` / `TSXRuntimeSession` (in-process JSC host), `TSXHeadlessSession`, `TSXTypeDefGenerator`.
-- `Sources/SwiftUITSX/` — SwiftUI + AppKit + WebKit: `TSXSessionController`, `ComponentRendererRegistry`, `TSXImageCache` / `TSXIconView` / `TSXAsyncImageView`, Canvas primitives (`TSXCanvasComponents`), `TSXWebViewSurfaceView`, `TSXCanvasView`, drop-in `TSXView`.
+- `Sources/SwiftUITSX/` — SwiftUI + AppKit + WebKit: `TSXSessionController`, `ComponentRendererRegistry`, `TSXImageCache` / `TSXIconView` / `TSXAsyncImageView`, Canvas primitives (`TSXCanvasComponents`), Common macOS/OpenBTT component kit (`TSXCommonComponents` / `TSXCommonComponentKit`), `TSXWebViewSurfaceView`, `TSXCanvasView`, drop-in `TSXView`.
 - `Sources/SwiftUITSXPalette/` — Command-Palette / Raycast-style kit: `TSXPaletteKit`, `TSXPaletteRootView`, `TSXListSurfaceView`, `TSXDetailSurfaceView`, `TSXFormSurfaceView`, `StandaloneTSXPanelHost`, `TSXPaletteUIService`.
 - `Tests/` — Swift Testing suites (`SwiftUITSXCoreTests`, `SwiftUITSXRuntimeTests`, `SwiftUITSXUITests`).
-- `docs/` & `llms.txt` — AI integration prompt (`docs/ai-integration-prompt.md`) and component reference (`docs/component-reference.md`).
+- `docs/` & `llms.txt` — AI integration prompt (`docs/ai-integration-prompt.md`) and component reference (`docs/component-reference.md`), and screenshot/wireframe component authoring guide (`docs/ai-component-authoring-guide.md`).
 - `scripts/build-transpiler-bundle.sh` — Reproducible Sucrase IIFE bundler for `Resources/transpiler.js`.
 
 ## Verification Commands

@@ -277,5 +277,21 @@ struct SwiftUITSXRuntimeTests {
         #expect(paletteSess.errors.isEmpty)
         #expect(paletteSess.rootNode?.type == "List")
         #expect(paletteSess.findAll(type: "List.Item").count == 3)
+
+        let galleryURL = repoRoot.appendingPathComponent("Examples/DemoApp/ComponentGallery.tsx")
+        let gallerySrc = try String(contentsOf: galleryURL, encoding: .utf8)
+        let gallerySess = try await runtime.renderHeadless(source: gallerySrc, filename: galleryURL.path, fileURL: galleryURL)
+        defer { gallerySess.stop() }
+        #expect(gallerySess.errors.isEmpty)
+        #expect(gallerySess.findFirst(type: "Tabs") != nil)
+        #expect(gallerySess.findFirst(type: "ShortcutRecorder") != nil)
+        #expect(gallerySess.findFirst(type: "WaterfallBar") != nil)
+        #expect(gallerySess.findFirst(type: "CodeBlock") != nil)
+        #expect(gallerySess.findFirst(type: "KeyValueList") != nil)
+        #expect(gallerySess.findFirst(type: "StatusBanner") != nil)
+        #expect(gallerySess.findFirst(type: "DataTable") != nil)
+        #expect(gallerySess.findFirst(type: "StatCard") != nil)
+        #expect(gallerySess.findFirst(type: "SettingRow") != nil)
+        #expect(gallerySess.findFirst(type: "SplitView") != nil)
     }
 }

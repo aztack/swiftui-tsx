@@ -67,7 +67,7 @@ private struct TSXLayoutStyleModifier: ViewModifier {
     }
 }
 
-private extension View {
+public extension View {
     func tsxStyled(_ node: UINode) -> some View {
         modifier(TSXLayoutStyleModifier(node: node))
     }
@@ -486,8 +486,24 @@ struct TSXToggleView: View {
                 }
             }
         )
-        Toggle(node.stringProp("label") ?? "", isOn: binding)
-            .tsxStyled(node)
+        let label = node.stringProp("label") ?? ""
+        let style = (node.stringProp("style") ?? (label.isEmpty ? "switch" : "checkbox")).lowercased()
+        Group {
+            if style == "switch" {
+                if label.isEmpty {
+                    Toggle("", isOn: binding)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                } else {
+                    Toggle(label, isOn: binding)
+                        .toggleStyle(.switch)
+                }
+            } else {
+                Toggle(label, isOn: binding)
+            }
+        }
+        .tsxStyled(node)
     }
 }
 

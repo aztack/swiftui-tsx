@@ -88,6 +88,23 @@ const Progress = defineHostComponent("Progress");
 const EmptyState = defineHostComponent("EmptyState");
 const WebView = defineHostComponent("WebView");
 
+// MARK: - Common macOS & OpenBTT Component Kit
+const ShortcutBadge = defineHostComponent("ShortcutBadge");
+const ShortcutRecorder = defineHostComponent("ShortcutRecorder");
+const StatusBanner = defineHostComponent("StatusBanner");
+const WaterfallBar = defineHostComponent("WaterfallBar");
+const CodeBlock = defineHostComponent("CodeBlock");
+const KeyValueList = defineHostComponent("KeyValueList");
+const Tabs = defineHostComponent("Tabs");
+Tabs.Item = defineHostComponent("Tabs.Item");
+const SplitView = defineHostComponent("SplitView");
+const StatCard = defineHostComponent("StatCard");
+const SearchField = defineHostComponent("SearchField");
+const SettingRow = defineHostComponent("SettingRow");
+const DataTable = defineHostComponent("DataTable");
+const Disclosure = defineHostComponent("Disclosure");
+const TagList = defineHostComponent("TagList");
+
 // MARK: - Palette Suite (Command-Palette / Raycast-Style Semantic Components)
 const List = defineHostComponent("List");
 List.Section = defineHostComponent("List.Section");
@@ -919,6 +936,21 @@ module.exports = {
   Progress,
   EmptyState,
   WebView,
+  // Common macOS & OpenBTT Component Kit
+  ShortcutBadge,
+  ShortcutRecorder,
+  StatusBanner,
+  WaterfallBar,
+  CodeBlock,
+  KeyValueList,
+  Tabs,
+  SplitView,
+  StatCard,
+  SearchField,
+  SettingRow,
+  DataTable,
+  Disclosure,
+  TagList,
   // Palette Suite (Command-Palette Semantic Components)
   List,
   Detail,
