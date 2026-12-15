@@ -1,0 +1,15 @@
+# swiftui-tsx
+
+> Zero-dependency Swift 6 library for running TypeScript/TSX scripts in JavaScriptCore and rendering them as native macOS SwiftUI & AppKit views.
+
+## Key Docs for AI Agents
+- Integration Guide & Copy-Paste Prompt: https://raw.githubusercontent.com/aztack/swiftui-tsx/main/docs/ai-integration-prompt.md
+- Component & Prop Reference: https://raw.githubusercontent.com/aztack/swiftui-tsx/main/docs/component-reference.md
+- Repository README: https://raw.githubusercontent.com/aztack/swiftui-tsx/main/README.md
+- Engineering Invariants (AGENTS.md): https://raw.githubusercontent.com/aztack/swiftui-tsx/main/AGENTS.md
+
+## SwiftPM Products
+- SwiftUITSXCore: Pure Foundation protocol (JSONValue, UINode, UIOp, ReactiveUISessionStore, TextSearchMatcher)
+- SwiftUITSXRuntime: Bundled Sucrase TSXTranspiler, TSXReconcilerJS, in-process TSXRuntime, TSXHeadlessSession, TSXTypeDefGenerator
+- SwiftUITSX: General SwiftUI Canvas renderer, ComponentRendererRegistry, TSXCanvasView, drop-in TSXView, generic WebView bridge
+- SwiftUITSXPalette: Command-palette / Raycast-style kit (List with Pinyin filtering, Detail, Form, ActionPanel, StandaloneTSXPanelHost, TSXPaletteUIService)
