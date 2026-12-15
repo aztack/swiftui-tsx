@@ -137,7 +137,8 @@ public enum TSXTypeDefGenerator {
           }
 
           export interface ToggleProps extends LayoutStyleProps {
-            label: string;
+            label?: string;
+            style?: "switch" | "checkbox";
             value?: boolean;
             defaultValue?: boolean;
             onChange?: (value: boolean) => void;
@@ -235,6 +236,21 @@ public enum TSXTypeDefGenerator {
           export const Progress: TSXComponent<ProgressProps>;
           export const EmptyState: TSXComponent<EmptyStateProps>;
           export const WebView: TSXComponent<WebViewProps>;
+          // Common macOS & OpenBTT Component Kit
+          export const ShortcutBadge: TSXComponent<{ shortcut?: string; value?: string; highlighted?: boolean; size?: "small" | "regular" }>;
+          export const ShortcutRecorder: TSXComponent<{ label?: string; value?: string; defaultValue?: string; placeholder?: string; clearable?: boolean; onChange?: (shortcut: string) => void; onCapture?: (detail: { shortcut: string; keyCode: number; modifiers: string[] }) => void }>;
+          export const StatusBanner: TSXComponent<{ kind?: "info" | "success" | "warning" | "error"; title?: string; message?: string; icon?: IconInput; actionTitle?: string; onAction?: () => void; onDismiss?: () => void }>;
+          export const WaterfallBar: TSXComponent<{ title?: string; totalMs?: number; items: Array<{ label: string; durationMs: number; offsetMs?: number; color?: string; detail?: string }> }>;
+          export const CodeBlock: TSXComponent<{ code?: string; value?: string; language?: string; title?: string; copyable?: boolean; maxHeight?: number }>;
+          export const KeyValueList: TSXComponent<{ title?: string; striped?: boolean; items: Array<{ label: string; value: string | number | boolean; icon?: IconInput; copyable?: boolean; color?: string }> }>;
+          export const Tabs: TSXComponent<{ value?: string; defaultValue?: string; style?: "segmented" | "underline"; onChange?: (id: string) => void }> & { Item: TSXComponent<{ id: string; title: string; icon?: IconInput; badge?: string }> };
+          export const SplitView: TSXComponent<{ direction?: "horizontal" | "vertical"; minLeading?: number; idealLeading?: number; maxLeading?: number; height?: number; minHeight?: number }>;
+          export const StatCard: TSXComponent<{ title: string; value: string; delta?: string; trend?: "up" | "down" | "neutral"; subtitle?: string; icon?: IconInput; color?: string }>;
+          export const SearchField: TSXComponent<{ value?: string; defaultValue?: string; placeholder?: string; onChange?: (text: string) => void; onSubmit?: (text: string) => void }>;
+          export const SettingRow: TSXComponent<{ title: string; subtitle?: string; icon?: IconInput; accessory?: JSX.Element }>;
+          export const DataTable: TSXComponent<{ columns: Array<{ key: string; title: string; width?: number; align?: "leading" | "center" | "trailing" }>; rows: Array<Record<string, unknown>>; selectedRowId?: string; emptyText?: string; maxHeight?: number; onRowClick?: (payload: { id: string; row: Record<string, unknown> }) => void }>;
+          export const Disclosure: TSXComponent<{ title: string; subtitle?: string; defaultExpanded?: boolean }>;
+          export const TagList: TSXComponent<{ tags: Array<string | { id?: string; label: string; color?: string }>; selectable?: boolean; scrollable?: boolean; selected?: string[]; onChange?: (selected: string[]) => void }>;
 
           // Palette Suite (Command-Palette Semantic Components)
           export const List: TSXComponent<Record<string, unknown>> & {
