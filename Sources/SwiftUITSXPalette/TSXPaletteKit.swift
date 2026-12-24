@@ -231,18 +231,35 @@ private final class StandaloneTSXPanelHost: NSObject, NSWindowDelegate {
         Task { @MainActor [weak self] in
             guard let self, let panel = self.panel, panel.isVisible, let content = panel.contentView else { return }
             if !force && (panel.firstResponder is NSTextView) { return }
+            let desiredRole: TSXPaletteSearchFieldRole =
+                (self.activeController?.showActionsPopover == true) ? .actionsSearch : .search
+            var preferredField: TSXPaletteCommandTextField?
             var firstField: NSTextField?
             @MainActor func find(_ v: NSView) {
-                guard firstField == nil else { return }
+                if let ptf = v as? TSXPaletteCommandTextField, ptf.isEditable, ptf.isEnabled, !ptf.isHidden {
+                    if ptf.fieldRole == desiredRole {
+                        preferredField = ptf
+                    }
+                    if firstField == nil {
+                        firstField = ptf
+                    }
+                    return
+                }
                 if let tf = v as? NSTextField, tf.isEditable, tf.isEnabled, !tf.isHidden {
-                    firstField = tf
+                    if firstField == nil {
+                        firstField = tf
+                    }
                     return
                 }
                 for sub in v.subviews { find(sub) }
             }
             find(content)
-            if let tf = firstField {
+            if let tf = preferredField ?? firstField {
                 panel.makeFirstResponder(tf)
+                if let editor = panel.fieldEditor(false, for: tf) as? NSTextView, !editor.hasMarkedText() {
+                    let end = (tf.stringValue as NSString).length
+                    editor.selectedRange = NSRange(location: end, length: 0)
+                }
             }
         }
     }
