@@ -21,12 +21,6 @@ struct TSXWindowDragArea: NSViewRepresentable {
 public struct TSXPaletteRootView: View {
     @ObservedObject public var controller: TSXSessionController
     public let registry: ComponentRendererRegistry
-    @FocusState private var focusedField: FocusTarget?
-
-    private enum FocusTarget: Hashable {
-        case search
-        case actionsSearch
-    }
 
     public init(
         controller: TSXSessionController,
@@ -88,12 +82,6 @@ public struct TSXPaletteRootView: View {
                     .padding(.bottom, 50)
             }
         }
-        .onAppear {
-            focusedField = .search
-        }
-        .onChange(of: controller.focusTick) { _, _ in
-            focusedField = controller.showActionsPopover ? .actionsSearch : .search
-        }
     }
 
     private func topHeaderBar(rootNode: UINode?) -> some View {
@@ -115,10 +103,24 @@ public struct TSXPaletteRootView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 14))
                     .foregroundStyle(.secondary)
-                TextField(rootNode.stringProp("searchBarPlaceholder") ?? "Search…", text: $controller.searchText)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 16))
-                    .focused($focusedField, equals: .search)
+                TSXPaletteSearchField(
+                    role: .search,
+                    placeholder: rootNode.stringProp("searchBarPlaceholder") ?? "Search…",
+                    text: $controller.searchText,
+                    fontSize: 16,
+                    isFocused: !controller.showActionsPopover,
+                    focusTrigger: controller.focusTick,
+                    autoFocusOnAttach: true,
+                    onMoveSelection: { delta, extend in
+                        controller.moveSelection(delta, extendSelection: extend)
+                    },
+                    onSubmit: {
+                        controller.executePrimaryOrSelectedAction()
+                    },
+                    onCancel: {
+                        controller.popOrClose()
+                    }
+                )
 
                 if rootNode.boolProp("isLoading", default: false) {
                     ProgressView().controlSize(.small)
@@ -322,10 +324,24 @@ public struct TSXPaletteRootView: View {
 
             Divider().opacity(0.6)
 
-            TextField("Search for actions…", text: $controller.actionSearchQuery)
-                .textFieldStyle(.plain)
-                .font(.system(size: 12.5))
-                .focused($focusedField, equals: .actionsSearch)
+            TSXPaletteSearchField(
+                role: .actionsSearch,
+                placeholder: "Search for actions…",
+                text: $controller.actionSearchQuery,
+                fontSize: 12.5,
+                isFocused: controller.showActionsPopover,
+                focusTrigger: controller.focusTick,
+                autoFocusOnAttach: true,
+                onMoveSelection: { delta, _ in
+                    controller.moveSelection(delta)
+                },
+                onSubmit: {
+                    controller.executePrimaryOrSelectedAction()
+                },
+                onCancel: {
+                    controller.popOrClose()
+                }
+            )
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
         }
