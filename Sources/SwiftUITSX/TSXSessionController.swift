@@ -2,6 +2,10 @@ import AppKit
 import SwiftUI
 import SwiftUITSXCore
 
+/// Marker protocol conformed to by AppKit NSTextField search inputs that route post-IME
+/// Return / navigation / Escape commands via NSTextFieldDelegate.control(_:textView:doCommandBy:).
+public protocol TSXIMECommandTextField: AnyObject {}
+
 // MARK: - Native Action & Host Bridge Contracts
 
 public enum TSXNativeAction: Sendable {
@@ -302,7 +306,7 @@ public final class TSXSessionController: ObservableObject, Identifiable {
     }
 
     public func filteredListSections(for listNode: UINode) -> [ListSectionViewData] {
-        let nativeFiltering = listNode.boolProp("filtering", default: true)
+        let nativeFiltering = listNode.boolProp("filtering", default: !listNode.hasHandler("onSearchTextChange"))
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         if let cached = cachedFilteredSections, cached.revision == store.revision && cached.query == q {
             return cached.sections
@@ -667,23 +671,69 @@ public final class TSXSessionController: ObservableObject, Identifiable {
         }
     }
 
+    public static func hasMarkedText(in window: NSWindow?) -> Bool {
+        guard let window else { return false }
+        if let textInput = window.firstResponder as? NSTextInputClient, textInput.hasMarkedText() {
+            return true
+        }
+        if let textField = window.firstResponder as? NSTextField,
+           let editor = textField.currentEditor() as? NSTextInputClient,
+           editor.hasMarkedText() {
+            return true
+        }
+        return false
+    }
+
+    public static func hasActiveIMECommandTextField(in window: NSWindow?) -> Bool {
+        guard let window else { return false }
+        if window.firstResponder is TSXIMECommandTextField {
+            return true
+        }
+        if let tv = window.firstResponder as? NSTextView,
+           let delegate = tv.delegate as AnyObject?,
+           delegate is TSXIMECommandTextField {
+            return true
+        }
+        return false
+    }
+
+    public static func discardActiveIMEComposition(in window: NSWindow?) {
+        guard let tv = window?.firstResponder as? NSTextView else { return }
+        tv.inputContext?.discardMarkedText()
+        if tv.hasMarkedText() {
+            tv.setMarkedText(
+                "",
+                selectedRange: NSRange(location: 0, length: 0),
+                replacementRange: NSRange(location: NSNotFound, length: 0)
+            )
+        }
+    }
+
     public func handleKeyEvent(_ event: NSEvent) -> Bool {
         if let custom = configuration.customKeyHandler, custom(event, self) {
             return true
         }
 
         let mods = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        let hasMarkedText = Self.hasMarkedText(in: event.window)
+        let inIMECommandField = Self.hasActiveIMECommandTextField(in: event.window)
 
         // Cmd+K -> Toggle Actions Popover
         if mods == .command && event.keyCode == 40 {
             if !resolvedActions().isEmpty {
+                Self.discardActiveIMEComposition(in: event.window)
                 showActionsPopover.toggle()
                 return true
             }
         }
 
+        // Never steal non-Command keystrokes while an IME composition is active (e.g., Return committing pinyin/English).
+        if hasMarkedText && !mods.contains(.command) {
+            return false
+        }
+
         // Ctrl+N / Ctrl+P -> List & Actions navigation
-        if mods == .control {
+        if !inIMECommandField && mods == .control {
             if event.keyCode == 45 { // Ctrl+N
                 moveSelection(1)
                 return true
@@ -739,7 +789,9 @@ public final class TSXSessionController: ObservableObject, Identifiable {
             }
         }
 
-        if !inForm && !inWebView {
+        // When an AppKit TSXIMECommandTextField owns focus, let AppKit's NSTextInputContext / IME
+        // handle Return, Up/Down, Ctrl+N/P, and Escape first; unhandled commands arrive via doCommandBy:.
+        if !inForm && !inWebView && !inIMECommandField {
             switch event.keyCode {
             case 125: // Down
                 moveSelection(1, extendSelection: mods == .shift)
@@ -757,7 +809,7 @@ public final class TSXSessionController: ObservableObject, Identifiable {
             }
         }
 
-        if event.keyCode == 53 { // Escape
+        if !inIMECommandField && event.keyCode == 53 { // Escape
             popOrClose()
             return true
         }
@@ -797,7 +849,8 @@ public final class TSXSessionController: ObservableObject, Identifiable {
     private func handleSearchTextChanged() {
         showActionsPopover = false
         guard let root = activeRootNode, root.type == "List" else { return }
-        if !root.boolProp("filtering", default: true) && root.hasHandler("onSearchTextChange") {
+        let nativeFiltering = root.boolProp("filtering", default: !root.hasHandler("onSearchTextChange"))
+        if !nativeFiltering && root.hasHandler("onSearchTextChange") {
             let text = searchText
             let nodeId = root.id
             searchDebounce?.cancel()
@@ -805,7 +858,7 @@ public final class TSXSessionController: ObservableObject, Identifiable {
                 self?.sendEvent(nodeId: nodeId, event: "onSearchTextChange", payload: ["text": .string(text)])
             }
             searchDebounce = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.06, execute: work)
         } else {
             let items = flatVisibleListItems()
             let prevSel = selectedItemId
@@ -878,12 +931,16 @@ public final class TSXSessionController: ObservableObject, Identifiable {
             if prevSel != nil && selectedItemId != prevSel {
                 emitSelectionChangeIfNeeded()
             }
-            if let accessory = store.slotNode("searchBarAccessory", of: root.id),
-               dropdownSelection.isEmpty {
-                dropdownSelection = accessory.stringProp("defaultValue")
-                    ?? accessory.stringProp("value")
-                    ?? store.childNodes(of: accessory.id).first?.stringProp("value")
-                    ?? ""
+            if let accessory = store.slotNode("searchBarAccessory", of: root.id) {
+                if let controlled = accessory.stringProp("value"), !controlled.isEmpty {
+                    if dropdownSelection != controlled {
+                        dropdownSelection = controlled
+                    }
+                } else if dropdownSelection.isEmpty {
+                    dropdownSelection = accessory.stringProp("defaultValue")
+                        ?? store.childNodes(of: accessory.id).first?.stringProp("value")
+                        ?? ""
+                }
             }
         } else if root.type == "Form" {
             for field in store.childNodes(of: root.id) {
