@@ -10,6 +10,7 @@ struct TSXDetailSurfaceView: View {
 
     var body: some View {
         let markdown = detailNode.stringProp("markdown") ?? ""
+        let html = detailNode.stringProp("html")
         let imagePath = detailNode.stringProp("imagePath")
         let colorHex = detailNode.stringProp("colorHex")
         let plainText = detailNode.boolProp("plainText", default: false)
@@ -19,7 +20,7 @@ struct TSXDetailSurfaceView: View {
 
         if compactStacked {
             VStack(spacing: 0) {
-                contentScrollView(markdown: markdown, imagePath: imagePath, colorHex: colorHex, plainText: plainText, monospaced: monospaced)
+                contentScrollView(markdown: markdown, html: html, imagePath: imagePath, colorHex: colorHex, plainText: plainText, monospaced: monospaced)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 if let metadataNode {
@@ -29,7 +30,7 @@ struct TSXDetailSurfaceView: View {
             }
         } else {
             HStack(spacing: 0) {
-                contentScrollView(markdown: markdown, imagePath: imagePath, colorHex: colorHex, plainText: plainText, monospaced: monospaced)
+                contentScrollView(markdown: markdown, html: html, imagePath: imagePath, colorHex: colorHex, plainText: plainText, monospaced: monospaced)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 if let metadataNode {
@@ -50,6 +51,7 @@ struct TSXDetailSurfaceView: View {
 
     private func contentScrollView(
         markdown: String,
+        html: String?,
         imagePath: String?,
         colorHex: String?,
         plainText: Bool,
@@ -71,7 +73,11 @@ struct TSXDetailSurfaceView: View {
                 if let imagePath, !imagePath.isEmpty {
                     TSXAsyncImageView(path: imagePath, maxPixel: 512)
                 }
-                if !markdown.isEmpty {
+                if let html, !html.isEmpty {
+                    Text(TSXRichTextCodec.swiftUIAttributedString(fromHTML: html, fontSize: 13.5))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else if !markdown.isEmpty {
                     if plainText || monospaced || markdown.contains("```") {
                         let detailQuery = markdown.count <= 12_000 ? controller.searchText : ""
                         tsxHighlightedText(markdown, query: detailQuery, baseColor: .primary)

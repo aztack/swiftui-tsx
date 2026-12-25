@@ -128,8 +128,31 @@ struct TSXFormSurfaceView: View {
             }()
             let showInsertMenu = !insertItems.isEmpty
             let showFilePicker = field.boolProp("showFilePicker", default: false)
+            let isRichText = field.boolProp("richText", default: false)
             let currentText = controller.formValues[fid]?.stringValue ?? ""
             let minH = CGFloat(field.props["minHeight"]?.intValue ?? 88)
+            if isRichText {
+                let htmlFid = field.stringProp("htmlFieldId") ?? "\(fid)Html"
+                let currentHtml = controller.formValues[htmlFid]?.stringValue ?? ""
+                fieldShell(title: title, info: info, error: errMsg) {
+                    TSXRichTextAreaView(
+                        plainText: currentText,
+                        html: currentHtml,
+                        placeholder: placeholder,
+                        minHeight: max(120, minH),
+                        insertItems: insertItems,
+                        showFilePicker: showFilePicker,
+                        onChange: { nextPlain, nextHtml in
+                            controller.formValues[htmlFid] = .string(nextHtml)
+                            controller.setFormValue(fieldId: fid, nodeId: field.id, value: .string(nextPlain))
+                        },
+                        onPickFile: { path in
+                            controller.formValues[htmlFid] = .string("")
+                            controller.setFormValue(fieldId: fid, nodeId: field.id, value: .string(path))
+                        }
+                    )
+                }
+            } else {
             fieldShell(title: title, info: info, error: errMsg) {
                 ZStack(alignment: .topLeading) {
                     TextEditor(text: stringBinding(fid: fid, nodeId: field.id))
@@ -201,6 +224,7 @@ struct TSXFormSurfaceView: View {
                 }
                 .background(Color(nsColor: .textBackgroundColor).opacity(0.65), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.16), lineWidth: 1))
+            }
             }
 
         case "Form.Checkbox":
