@@ -300,8 +300,8 @@ public enum TSXTypeDefGenerator {
           };
 
           export const Action: TSXComponent<{ title: string; icon?: IconInput; shortcut?: string; style?: "regular" | "destructive"; onAction?: (payload: { selectedIds?: string[] }) => void }> & {
-            CopyToClipboard: TSXComponent<{ title?: string; content?: string; imagePath?: string; shortcut?: string; closeOnAction?: boolean; onCopy?: (payload: Record<string, unknown>) => void }>;
-            Paste: TSXComponent<{ title?: string; content?: string; imagePath?: string; shortcut?: string; onPaste?: (payload: Record<string, unknown>) => void }>;
+            CopyToClipboard: TSXComponent<{ title?: string; content?: string; html?: string; imagePath?: string; shortcut?: string; closeOnAction?: boolean; onCopy?: (payload: Record<string, unknown>) => void }>;
+            Paste: TSXComponent<{ title?: string; content?: string; html?: string; imagePath?: string; shortcut?: string; onPaste?: (payload: Record<string, unknown>) => void }>;
             OpenInBrowser: TSXComponent<{ title?: string; url: string; shortcut?: string; closeOnAction?: boolean }>;
             ShowInFinder: TSXComponent<{ title?: string; path: string; shortcut?: string }>;
             OpenInEditor: TSXComponent<{ title?: string; path: string; shortcut?: string }>;

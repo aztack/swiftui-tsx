@@ -6,12 +6,18 @@ import SwiftUITSXCore
 /// Return / navigation / Escape commands via NSTextFieldDelegate.control(_:textView:doCommandBy:).
 public protocol TSXIMECommandTextField: AnyObject {}
 
+/// Marker protocol conformed to by AppKit NSTextView rich-text editors so Form keyboard shortcuts (e.g. Cmd+K for links)
+/// pass through cleanly when no multi-action popover is needed.
+public protocol TSXRichTextEditingView: AnyObject {}
+
 // MARK: - Native Action & Host Bridge Contracts
 
 public enum TSXNativeAction: Sendable {
     case copyToClipboard(String, internalWrite: Bool)
+    case copyRichTextToClipboard(text: String, html: String, internalWrite: Bool)
     case copyImageToClipboard(String, internalWrite: Bool)
     case pasteToExternal(String)
+    case pasteRichTextToExternal(text: String, html: String)
     case pasteImageToExternal(String)
     case openInBrowser(String)
     case showInFinder(String)
@@ -186,6 +192,18 @@ public final class TSXSessionController: ObservableObject, Identifiable {
         case .copyToClipboard(let text, _):
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
+        case .copyRichTextToClipboard(let text, let html, _):
+            let pb = NSPasteboard.general
+            pb.clearContents()
+            let item = NSPasteboardItem()
+            if let htmlData = TSXRichTextCodec.clipboardHTMLDocument(fromFragment: html).data(using: .utf8) {
+                item.setData(htmlData, forType: .html)
+            }
+            if let rtfData = TSXRichTextCodec.rtfData(fromHTML: html) {
+                item.setData(rtfData, forType: .rtf)
+            }
+            item.setString(text, forType: .string)
+            pb.writeObjects([item])
         case .copyImageToClipboard(let path, _):
             let expanded = (path as NSString).expandingTildeInPath
             if let img = NSImage(contentsOfFile: expanded) {
@@ -202,7 +220,7 @@ public final class TSXSessionController: ObservableObject, Identifiable {
         case .openInEditor(let path):
             let expanded = (path as NSString).expandingTildeInPath
             NSWorkspace.shared.open(URL(fileURLWithPath: expanded))
-        case .pasteToExternal, .pasteImageToExternal, .custom:
+        case .pasteToExternal, .pasteRichTextToExternal, .pasteImageToExternal, .custom:
             break
         }
     }
@@ -596,9 +614,18 @@ public final class TSXSessionController: ObservableObject, Identifiable {
                 }
             } else {
                 let content = action.props["content"]?.stringValue ?? ""
-                performNativeAction(.copyToClipboard(content, internalWrite: internalWrite))
+                let html = action.props["html"]?.stringValue ?? ""
+                if !html.isEmpty {
+                    performNativeAction(.copyRichTextToClipboard(text: content, html: html, internalWrite: internalWrite))
+                } else {
+                    performNativeAction(.copyToClipboard(content, internalWrite: internalWrite))
+                }
                 if action.props["__has_onCopy"]?.boolValue == true {
-                    sendEvent(nodeId: action.nodeId, event: "onCopy", payload: ["content": .string(content), "selectedIds": selIdsVal])
+                    var payload: [String: JSONValue] = ["content": .string(content), "selectedIds": selIdsVal]
+                    if !html.isEmpty {
+                        payload["html"] = .string(html)
+                    }
+                    sendEvent(nodeId: action.nodeId, event: "onCopy", payload: payload)
                 }
             }
             if action.props["closeOnAction"]?.boolValue == true {
@@ -614,11 +641,20 @@ public final class TSXSessionController: ObservableObject, Identifiable {
                 performNativeAction(.pasteImageToExternal(imgPath))
             } else {
                 let content = action.props["content"]?.stringValue ?? ""
+                let html = action.props["html"]?.stringValue ?? ""
                 if action.props["__has_onPaste"]?.boolValue == true {
-                    sendEvent(nodeId: action.nodeId, event: "onPaste", payload: ["content": .string(content), "selectedIds": selIdsVal])
+                    var payload: [String: JSONValue] = ["content": .string(content), "selectedIds": selIdsVal]
+                    if !html.isEmpty {
+                        payload["html"] = .string(html)
+                    }
+                    sendEvent(nodeId: action.nodeId, event: "onPaste", payload: payload)
                 }
                 closeSession(result: .object(["ok": .bool(true), "action": .string("paste")]))
-                performNativeAction(.pasteToExternal(content))
+                if !html.isEmpty {
+                    performNativeAction(.pasteRichTextToExternal(text: content, html: html))
+                } else {
+                    performNativeAction(.pasteToExternal(content))
+                }
             }
 
         case "Action.OpenInBrowser":
@@ -718,9 +754,16 @@ public final class TSXSessionController: ObservableObject, Identifiable {
         let hasMarkedText = Self.hasMarkedText(in: event.window)
         let inIMECommandField = Self.hasActiveIMECommandTextField(in: event.window)
 
-        // Cmd+K -> Toggle Actions Popover
+        // Cmd+K -> Toggle Actions Popover (yields to rich-text link shortcut when Form has <= 1 action)
         if mods == .command && event.keyCode == 40 {
-            if !resolvedActions().isEmpty {
+            let actions = resolvedActions()
+            let inRichTextEditor = (event.window?.firstResponder is TSXRichTextEditingView)
+                && (activeRootNode?.type == "Form")
+                && !showActionsPopover
+            if inRichTextEditor && actions.count <= 1 {
+                return false
+            }
+            if !actions.isEmpty {
                 Self.discardActiveIMEComposition(in: event.window)
                 showActionsPopover.toggle()
                 return true
@@ -963,6 +1006,16 @@ public final class TSXSessionController: ObservableObject, Identifiable {
                         formValues[iconFid] = explicitIcon
                     } else if iconBumped || formValues[iconFid] == nil, let defIcon = field.props["defaultIconValue"] {
                         formValues[iconFid] = defIcon
+                    }
+                }
+                if let htmlFid = field.stringProp("htmlFieldId"), !htmlFid.isEmpty {
+                    let htmlVer = field.props["htmlSyncVersion"]?.intValue ?? syncVer
+                    let htmlBumped = (htmlVer != nil && formSyncVersions[htmlFid] != htmlVer)
+                    if let htmlVer { formSyncVersions[htmlFid] = htmlVer }
+                    if let explicitHtml = field.props["htmlValue"] {
+                        formValues[htmlFid] = explicitHtml
+                    } else if htmlBumped || formValues[htmlFid] == nil, let defHtml = field.props["defaultHtml"] {
+                        formValues[htmlFid] = defHtml
                     }
                 }
             }
